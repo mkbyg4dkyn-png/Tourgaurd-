@@ -3736,6 +3736,37 @@ select:focus-visible {
     .topbar { align-items: flex-start; }
   }
 
+
+/* TOURGUARD vNext: five-second thinking experience */
+.work-body{position:relative;min-height:340px}
+.thinking-overlay{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(4,12,9,.94);backdrop-filter:blur(12px);border-radius:0 0 20px 20px}
+.thinking-overlay.is-visible{display:flex;animation:thinkingFadeIn .22s ease both}
+.thinking-card{width:min(100%,420px);text-align:center;padding:30px 26px;border:1px solid #2d654d;background:linear-gradient(145deg,#0b2118,#07110d);border-radius:22px;box-shadow:0 24px 80px #0009}
+.thinking-kicker{margin:16px 0 7px!important;color:#68e0ae!important;font-size:10px!important;font-weight:900;letter-spacing:.2em}
+.thinking-card h3{margin:0 0 8px;color:#f1fff8;font-size:21px}
+.thinking-card>p:not(.thinking-kicker){margin:0 auto 20px!important;max-width:300px;color:#a9c4b6;font-size:13px;line-height:1.65}
+.thinking-track{height:5px;overflow:hidden;background:#183629;border-radius:99px;margin:0 0 12px}
+.thinking-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#31b982,#a0ffd0);border-radius:99px;transition:width .12s linear}
+.thinking-card small{color:#8aa99a;font-size:11px}
+.thinking-orbit{width:62px;height:62px;position:relative;margin:0 auto;border:1px solid #34775a;border-radius:50%;animation:orbitSpin 2.2s linear infinite}
+.thinking-orbit:before,.thinking-orbit:after{content:"";position:absolute;inset:8px;border:1px dashed #57d39a;border-radius:50%}
+.thinking-orbit:after{inset:17px;border-style:solid;border-color:#a0ffd0;opacity:.7}
+.thinking-orbit span{position:absolute;width:7px;height:7px;background:#a0ffd0;border-radius:50%;top:3px;left:27px;box-shadow:0 0 14px #7dffc0}
+.thinking-orbit span:nth-child(2){top:39px;left:5px;width:5px;height:5px}
+.thinking-orbit span:nth-child(3){top:42px;left:46px;width:5px;height:5px}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@keyframes thinkingFadeIn{from{opacity:0}to{opacity:1}}
+.photo-estimator{margin-top:28px;padding:22px;border:1px solid #28513f;border-radius:18px;background:linear-gradient(145deg,#0b1b14,#08110d)}
+.photo-estimator-heading{display:flex;align-items:center;gap:13px;margin-bottom:18px}
+.photo-estimator-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#173d2d;color:#9dffd0;font-size:25px}
+.photo-estimator-heading strong,.photo-estimator-heading small{display:block}
+.photo-estimator-heading strong{font-size:15px;color:#effff6}
+.photo-estimator-heading small{margin-top:4px;color:#9bb8a8;font-size:12px;line-height:1.5}
+.photo-preview img{display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:13px;margin:8px 0 14px;border:1px solid #315643}
+.photo-preview:empty{display:none}
+.photo-estimator-note{margin:13px 0 0;color:#8ea99a;font-size:11px;line-height:1.65}
+@media(prefers-reduced-motion:reduce){.thinking-orbit{animation:none}.thinking-overlay.is-visible{animation:none}.thinking-track span{transition:none}}
+
   </style>
  </head>
  <body>
@@ -4165,6 +4196,16 @@ select:focus-visible {
       </span>
      </div>
      <div class="work-body">
+      <div class="thinking-overlay" id="thinkingOverlay" aria-live="polite" aria-atomic="true" aria-hidden="true">
+       <div class="thinking-card">
+        <div class="thinking-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="thinking-kicker">TOURGUARD CHECK</p>
+        <h3 id="thinkingTitle">Preparing your tool</h3>
+        <p id="thinkingMessage">Reviewing the information you provided.</p>
+        <div class="thinking-track"><span id="thinkingProgress"></span></div>
+        <small id="thinkingCountdown">Please wait · 5 seconds</small>
+       </div>
+      </div>
       <section class="tool-panel active" id="welcome">
        <h3>
         Make a more informed decision.
@@ -4287,10 +4328,28 @@ select:focus-visible {
          <input id="reference" min="0" placeholder="0.00" step="0.01" type="number"/>
         </div>
        </div>
-       <button class="btn" id="priceBtn">
+       <button class="btn" id="priceBtn" type="button">
         Compare prices
        </button>
        <div class="result" id="priceResult">
+       </div>
+       <div class="photo-estimator">
+        <div class="photo-estimator-heading">
+         <span class="photo-estimator-icon" aria-hidden="true">◎</span>
+         <div><strong>Photo Price Estimator</strong><small>Photograph an item to request an estimated price range.</small></div>
+        </div>
+        <div class="field">
+         <label for="pricePhoto">Take a photo or choose an image</label>
+         <input accept="image/*" capture="environment" id="pricePhoto" type="file"/>
+        </div>
+        <div class="field">
+         <label for="photoItemContext">Extra details (optional)</label>
+         <input id="photoItemContext" maxlength="180" placeholder="e.g. Small leather handbag, souvenir shop"/>
+        </div>
+        <div class="photo-preview" id="pricePhotoPreview" aria-live="polite"></div>
+        <button class="btn" id="estimatePhotoBtn" type="button" disabled>Estimate this item's price</button>
+        <div class="result" id="photoEstimateResult" aria-live="polite"></div>
+        <p class="photo-estimator-note">Photo-based estimates require a secure AI and pricing service. Results are approximate, not verified market prices. Do not photograph people, payment cards or private documents.</p>
        </div>
        <div class="notice">
         This comparison uses the reference price you enter. It is not a live market-price lookup.
@@ -4529,8 +4588,14 @@ const APP = Object.freeze({
   maximumScamTextLength: 4000,
   maximumImageBytes: 8 * 1024 * 1024,
   toastDuration: 2600,
-  supportedCurrencies: ["EGP", "USD", "EUR", "GBP"]
+  supportedCurrencies: ["EGP", "USD", "EUR", "GBP"],
+  thinkingDuration: 5000,
+  maximumPricePhotoBytes: 8 * 1024 * 1024
 });
+
+// Configure this with your secure Cloudflare Worker endpoint after deployment.
+// Never put a Gemini/API secret in this public frontend.
+const PRICE_ESTIMATOR_ENDPOINT = "";
 
 const TOOL_METADATA = Object.freeze({
   scam: ["AI Scam Checker", "Check wording for common warning signs"],
@@ -4545,6 +4610,10 @@ const state = {
   activeTool: "welcome",
   menuOpen: false,
   imageObjectUrl: null,
+  pricePhotoUrl: null,
+  pricePhotoFile: null,
+  thinkingTimer: null,
+  thinkingInterval: null,
   toastTimer: null
 };
 
@@ -4628,6 +4697,50 @@ function toast(message) {
 }
 
 /* --------------------------------------------------------------------------
+   SHARED FIVE-SECOND THINKING ANIMATION
+   -------------------------------------------------------------------------- */
+const THINKING_COPY = Object.freeze({
+  scam: ["Reviewing the situation", "Checking the wording for common warning signs."],
+  price: ["Comparing the details", "Preparing your price comparison."],
+  taxi: ["Calculating your journey", "Checking the distance and fare inputs."],
+  menu: ["Preparing your image", "Checking the selected photo before the next step."],
+  guide: ["Preparing travel guidance", "Organising the relevant safety reminders."],
+  community: ["Updating your reports", "Preparing your locally saved travel information."]
+});
+
+function runWithThinking(tool, task, button = null) {
+  const overlay = $("thinkingOverlay");
+  if (!overlay) { task(); return; }
+  if (state.thinkingTimer) window.clearTimeout(state.thinkingTimer);
+  if (state.thinkingInterval) window.clearInterval(state.thinkingInterval);
+  const copy = THINKING_COPY[tool] || ["Preparing your tool", "Reviewing the information you provided."];
+  setText($("thinkingTitle"), copy[0]);
+  setText($("thinkingMessage"), copy[1]);
+  setText($("thinkingCountdown"), "Please wait · 5 seconds");
+  const progress = $("thinkingProgress");
+  if (progress) progress.style.width = "0%";
+  overlay.classList.add("is-visible");
+  overlay.setAttribute("aria-hidden", "false");
+  if (button) button.disabled = true;
+  const started = Date.now();
+  state.thinkingInterval = window.setInterval(() => {
+    const elapsed = Math.min(APP.thinkingDuration, Date.now() - started);
+    const remaining = Math.max(0, Math.ceil((APP.thinkingDuration - elapsed) / 1000));
+    if (progress) progress.style.width = `${(elapsed / APP.thinkingDuration) * 100}%`;
+    setText($("thinkingCountdown"), remaining ? `Please wait · ${remaining} second${remaining === 1 ? "" : "s"}` : "Almost ready");
+  }, 60);
+  state.thinkingTimer = window.setTimeout(() => {
+    window.clearInterval(state.thinkingInterval);
+    state.thinkingInterval = null;
+    overlay.classList.remove("is-visible");
+    overlay.setAttribute("aria-hidden", "true");
+    if (button) button.disabled = false;
+    state.thinkingTimer = null;
+    try { task(); } catch (error) { console.error("TOURGUARD tool error:", error); toast("Something went wrong. Please try again."); }
+  }, APP.thinkingDuration);
+}
+
+/* --------------------------------------------------------------------------
    WELCOME SCREEN AND PREVIEW MODE
    -------------------------------------------------------------------------- */
 
@@ -4699,6 +4812,12 @@ function showTool(name, options = {}) {
   }
 
   closeToolsMenu();
+
+  if (name !== "welcome") {
+    runWithThinking(name, () => {
+      if (name === "community") renderReports();
+    });
+  }
 
   if (name === "community") {
     renderReports();
@@ -4828,6 +4947,7 @@ function renderScamResult(text) {
 }
 
 $("scamBtn")?.addEventListener("click", () => {
+  runWithThinking("scam", () => {
   const field = $("scamText");
   const value = String(field?.value ?? "").trim();
 
@@ -4838,6 +4958,7 @@ $("scamBtn")?.addEventListener("click", () => {
   }
 
   renderScamResult(value);
+  }, $("scamBtn"));
 });
 
 /* --------------------------------------------------------------------------
@@ -4845,6 +4966,7 @@ $("scamBtn")?.addEventListener("click", () => {
    -------------------------------------------------------------------------- */
 
 $("priceBtn")?.addEventListener("click", () => {
+  runWithThinking("price", () => {
   const quote = readNumber("quoted", "quoted price", { allowZero: true });
   if (quote === null) return;
 
@@ -4883,6 +5005,7 @@ $("priceBtn")?.addEventListener("click", () => {
   });
 
   showElement(result);
+  }, $("priceBtn"));
 });
 
 /* --------------------------------------------------------------------------
@@ -4890,6 +5013,7 @@ $("priceBtn")?.addEventListener("click", () => {
    -------------------------------------------------------------------------- */
 
 $("taxiBtn")?.addEventListener("click", () => {
+  runWithThinking("taxi", () => {
   const distance = readNumber("distance", "distance", { maximum: 10000 });
   if (distance === null) return;
 
@@ -4928,6 +5052,7 @@ $("taxiBtn")?.addEventListener("click", () => {
   });
 
   showElement(result);
+  }, $("taxiBtn"));
 });
 
 /* --------------------------------------------------------------------------
@@ -4944,6 +5069,7 @@ function clearMenuPreview() {
 }
 
 $("menuImage")?.addEventListener("change", (event) => {
+  runWithThinking("menu", () => {
   const file = event.target.files?.[0];
   const preview = $("menuPreview");
   if (!file || !preview) return;
@@ -4976,6 +5102,94 @@ $("menuImage")?.addEventListener("change", (event) => {
 
   preview.replaceChildren(image, description);
   showElement(preview);
+  });
+});
+
+
+/* --------------------------------------------------------------------------
+   PHOTO PRICE ESTIMATOR — SECURE BACKEND REQUIRED FOR REAL ESTIMATES
+   -------------------------------------------------------------------------- */
+function clearPricePhoto() {
+  const preview = $("pricePhotoPreview");
+  if (preview) preview.replaceChildren();
+  if (state.pricePhotoUrl) { URL.revokeObjectURL(state.pricePhotoUrl); state.pricePhotoUrl = null; }
+  state.pricePhotoFile = null;
+  const estimateButton = $("estimatePhotoBtn");
+  if (estimateButton) estimateButton.disabled = true;
+}
+
+$("pricePhoto")?.addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  const preview = $("pricePhotoPreview");
+  const result = $("photoEstimateResult");
+  if (result) { result.replaceChildren(); result.classList.remove("show"); }
+  if (!file || !preview) { clearPricePhoto(); return; }
+  if (!file.type.startsWith("image/")) { toast("Choose a valid image file."); event.target.value = ""; clearPricePhoto(); return; }
+  if (file.size > APP.maximumPricePhotoBytes) { toast("Choose an image smaller than 8 MB."); event.target.value = ""; clearPricePhoto(); return; }
+  clearPricePhoto();
+  state.pricePhotoFile = file;
+  state.pricePhotoUrl = URL.createObjectURL(file);
+  const image = document.createElement("img");
+  image.src = state.pricePhotoUrl;
+  image.alt = "Photo selected for price estimation";
+  image.loading = "lazy";
+  const caption = document.createElement("p");
+  caption.textContent = `Photo ready: ${file.name}. It has not been uploaded.`;
+  preview.replaceChildren(image, caption);
+  if ($("estimatePhotoBtn")) $("estimatePhotoBtn").disabled = false;
+});
+
+$("estimatePhotoBtn")?.addEventListener("click", () => {
+  const file = state.pricePhotoFile;
+  if (!file) { toast("Take or select a photo first."); return; }
+  runWithThinking("price", async () => {
+    const result = $("photoEstimateResult");
+    if (!result) return;
+    result.replaceChildren();
+    if (!PRICE_ESTIMATOR_ENDPOINT) {
+      const heading = document.createElement("h4");
+      heading.textContent = "Photo received — estimator setup needed";
+      const message = document.createElement("p");
+      message.textContent = "Your photo preview is ready, but TOURGUARD's secure image-recognition and current-price service has not been connected yet. No price has been guessed. Connect a Cloudflare Worker endpoint to receive an item description and an approximate EGP price range.";
+      result.append(heading, message);
+      showElement(result);
+      return;
+    }
+    const button = $("estimatePhotoBtn");
+    if (button) button.disabled = true;
+    try {
+      const payload = new FormData();
+      payload.append("image", file, file.name);
+      payload.append("details", String($("photoItemContext")?.value || "").slice(0, 180));
+      payload.append("currency", "EGP");
+      payload.append("locale", "Egypt");
+      const response = await fetch(PRICE_ESTIMATOR_ENDPOINT, { method: "POST", body: payload, headers: { "Accept": "application/json" } });
+      if (!response.ok) throw new Error(`Estimator service returned ${response.status}`);
+      const data = await response.json();
+      const low = Number(data.low);
+      const high = Number(data.high);
+      const currency = String(data.currency || "EGP");
+      if (!Number.isFinite(low) || !Number.isFinite(high) || low < 0 || high < low || currency.length > 8) throw new Error("The estimator returned an invalid price range.");
+      const heading = document.createElement("h4");
+      heading.textContent = `${formatMoney(low, currency)} – ${formatMoney(high, currency)}`;
+      const item = document.createElement("p");
+      item.textContent = `Identified item: ${String(data.item || "Unspecified item").slice(0, 120)}`;
+      const note = document.createElement("p");
+      note.textContent = String(data.notes || "Approximate estimate only. Check comparable sellers before purchasing.").slice(0, 500);
+      const disclaimer = document.createElement("p");
+      disclaimer.textContent = "This is an AI-assisted estimate, not a verified market price or guarantee. Condition, brand, size, location and seller can change the price.";
+      result.append(heading, item, note, disclaimer);
+      showElement(result);
+    } catch (error) {
+      const message = document.createElement("p");
+      message.textContent = "The price estimator could not complete the request. Check the Worker connection and try again.";
+      result.append(message);
+      showElement(result);
+      console.error("Photo price estimate failed:", error);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }, $("estimatePhotoBtn"));
 });
 
 /* --------------------------------------------------------------------------
@@ -5075,6 +5289,7 @@ function deleteReport(index) {
 }
 
 $("saveReport")?.addEventListener("click", () => {
+  runWithThinking("community", () => {
   const placeField = $("reportPlace");
   const textField = $("reportText");
   const place = String(placeField?.value ?? "").trim();
@@ -5106,6 +5321,7 @@ $("saveReport")?.addEventListener("click", () => {
     renderReports();
     toast("Report saved on this device only.");
   }
+  }, $("saveReport"));
 });
 
 $("reportSearch")?.addEventListener("input", renderReports);
@@ -5188,6 +5404,10 @@ window.addEventListener("pagehide", () => {
   if (state.imageObjectUrl) {
     URL.revokeObjectURL(state.imageObjectUrl);
     state.imageObjectUrl = null;
+  }
+  if (state.pricePhotoUrl) {
+    URL.revokeObjectURL(state.pricePhotoUrl);
+    state.pricePhotoUrl = null;
   }
 });
 
