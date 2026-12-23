@@ -23,11 +23,9 @@ PROJECT PRINCIPLES
 
 FEATURE STATUS
 --------------
-- Offer review: local wording checklist; not an AI fraud determination.
-- Price comparison: calculates against a reference entered by the visitor.
-- Taxi estimate: calculates from distance, rate and base fare entered locally.
-- Menu scanner: previews a selected image; no OCR or translation yet.
-- Safety guide: general reminders; not live emergency information.
+- Scam, price and taxi reviews: natural-language prompts sent to the secure AI backend.
+- Photo price estimator and menu scanner: image requests sent to the secure AI backend.
+- Safety guide: AI-assisted general guidance, not live emergency information.
 - Community reports: local browser notes; not public, synced or verified.
 
 MAINTENANCE
@@ -3737,22 +3735,18 @@ select:focus-visible {
   }
 
 
-/* TOURGUARD vNext: five-second thinking experience */
-.work-body{position:relative;min-height:340px}
-.thinking-card{width:min(100%,420px);text-align:center;padding:30px 26px;border:1px solid #2d654d;background:linear-gradient(145deg,#0b2118,#07110d);border-radius:22px;box-shadow:0 24px 80px #0009}
-.thinking-kicker{margin:16px 0 7px!important;color:#68e0ae!important;font-size:10px!important;font-weight:900;letter-spacing:.2em}
-.thinking-card h3{margin:0 0 8px;color:#f1fff8;font-size:21px}
-.thinking-card>p:not(.thinking-kicker){margin:0 auto 20px!important;max-width:300px;color:#a9c4b6;font-size:13px;line-height:1.65}
-.thinking-track{height:5px;overflow:hidden;background:#183629;border-radius:99px;margin:0 0 12px}
-.thinking-track span{display:block;width:0;height:100%;background:linear-gradient(90deg,#31b982,#a0ffd0);border-radius:99px;transition:width .12s linear}
-.thinking-card small{color:#8aa99a;font-size:11px}
-.thinking-orbit{width:62px;height:62px;position:relative;margin:0 auto;border:1px solid #34775a;border-radius:50%;animation:orbitSpin 2.2s linear infinite}
-.thinking-orbit:before,.thinking-orbit:after{content:"";position:absolute;inset:8px;border:1px dashed #57d39a;border-radius:50%}
-.thinking-orbit:after{inset:17px;border-style:solid;border-color:#a0ffd0;opacity:.7}
-.thinking-orbit span{position:absolute;width:7px;height:7px;background:#a0ffd0;border-radius:50%;top:3px;left:27px;box-shadow:0 0 14px #7dffc0}
-.thinking-orbit span:nth-child(2){top:39px;left:5px;width:5px;height:5px}
-.thinking-orbit span:nth-child(3){top:42px;left:46px;width:5px;height:5px}
-@keyframes orbitSpin{to{transform:rotate(360deg)}}
+/* Dedicated, spacious AI assistant composer. */
+.assistant-panel{margin:26px 0 30px;padding:clamp(20px,3vw,30px);border:1px solid rgba(90,190,140,.24);border-radius:22px;background:radial-gradient(ellipse at 0% 0%,rgba(32,133,91,.16),transparent 58%),linear-gradient(145deg,#101b17 0%,#0b1210 72%);box-shadow:0 18px 48px rgba(0,0,0,.18)}
+.assistant-panel .photo-estimator-heading{align-items:flex-start;margin-bottom:22px}
+.assistant-panel .photo-estimator-icon{flex:0 0 44px;width:44px;height:44px;border:1px solid rgba(120,220,170,.18);border-radius:14px}
+.assistant-panel .field{margin:0 0 16px}
+.assistant-panel textarea{min-height:142px;resize:vertical;line-height:1.65}
+.assistant-panel #assistantSendBtn{width:100%;min-height:50px;font-weight:700;letter-spacing:.01em}
+.assistant-panel .result{margin-top:18px}
+@media(max-width:600px){.assistant-panel{margin:20px 0 24px;padding:18px;border-radius:18px}.assistant-panel textarea{min-height:128px}}
+
+/* Clean, immediate tool loading — no five-second intro animation. */
+.work-body{position:relative;min-height:0}
 .photo-estimator{margin-top:28px;padding:22px;border:1px solid #28513f;border-radius:18px;background:linear-gradient(145deg,#0b1b14,#08110d)}
 .photo-estimator-heading{display:flex;align-items:center;gap:13px;margin-bottom:18px}
 .photo-estimator-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#173d2d;color:#9dffd0;font-size:25px}
@@ -4199,6 +4193,18 @@ select:focus-visible {
        <p>
         Start with any tool above. Use the AI-powered tools to review the details you provide. Price guidance and photo estimates are approximate, and community reports remain saved on this device only.
        </p>
+       <div class="assistant-panel">
+        <div class="photo-estimator-heading">
+         <span class="photo-estimator-icon" aria-hidden="true">✦</span>
+         <div><strong>Ask TOURGUARD AI</strong><small>Tell us anything about a trip, offer, price, taxi, menu or travel concern. Write naturally — no calculator or special format needed.</small></div>
+        </div>
+        <div class="field">
+         <label for="assistantMessage">What would you like help with?</label>
+         <textarea id="assistantMessage" maxlength="5000" rows="5" placeholder="For example: I'm visiting Alexandria. A driver wants 400 EGP to take me from the library to my hotel. Is that reasonable? What should I ask before getting in? Include all the details you think matter..."></textarea>
+        </div>
+        <button class="btn" id="assistantSendBtn" type="button">Send to TOURGUARD AI</button>
+        <div class="result" id="assistantResult" aria-live="polite"></div>
+       </div>
        <div class="trust-strip" id="trust">
         <div>
          <span class="trust-icon">
@@ -4615,6 +4621,32 @@ function toast(message) {
     state.toastTimer = null;
   }, APP.toastDuration);
 }
+
+/* --------------------------------------------------------------------------
+   GENERAL TOURGUARD AI ASSISTANT — FREE-FORM MESSAGE
+   -------------------------------------------------------------------------- */
+$("assistantSendBtn")?.addEventListener("click", () => {
+  const field = $("assistantMessage");
+  const message = String(field?.value ?? "").trim();
+  if (message.length < 8) { toast("Tell TOURGUARD a little more about what you need."); field?.focus(); return; }
+  const button = $("assistantSendBtn");
+  const result = $("assistantResult");
+  if (!result) return;
+  button.disabled = true;
+  result.replaceChildren();
+  const loading = document.createElement("p");
+  loading.textContent = "TOURGUARD AI is reading your message…";
+  result.append(loading);
+  showElement(result);
+  callTourguardAI("guide", { question: message, destination: "Egypt" })
+    .then(answer => { result.replaceChildren(); appendAIText(result, "TOURGUARD AI", answer); })
+    .catch(error => {
+      result.replaceChildren();
+      appendAIText(result, "AI assistant unavailable", "TOURGUARD could not reach its AI service. Check your internet connection and try again.");
+      console.error("General AI assistant failed:", error);
+    })
+    .finally(() => { button.disabled = false; });
+});
 
 /* --------------------------------------------------------------------------
    TOOL RUNNER — NO ARTIFICIAL WAIT OR COUNTDOWN
